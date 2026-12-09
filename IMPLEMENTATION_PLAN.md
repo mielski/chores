@@ -21,7 +21,7 @@ week. Keep the existing task count, colors, and behavior unchanged.
 
 ## Small reviewable steps
 
-1. **Backend:** Persist the optional start date and expose an API to read and
+1. **Backend: (DONE)** Persist the optional start date and expose an API to read and
    update it. Support both existing storage backends. Preserve the date on
    task reset and set it to the household's local today on end-of-week.
 2. **Frontend:** Add the date dialog and missing-date state. Calculate elapsed
@@ -36,6 +36,11 @@ The implementation must use the same household-local date for the browser and
 the backend, even if the server runs in another time zone. Before implementing,
 settle how to handle future dates and whether an open page updates automatically
 over time or only when its widgets refresh.
+
+### Additional improvements
+
+* I want to update my python dependencies to ensure compatibility with the new week-progress feature
+  and security updates.
 
 ## Later
 
