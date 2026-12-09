@@ -34,6 +34,7 @@ function getDisplayDate(date) {
 
 }
 class ChoreManager {
+  // manages the chores for a single user card, including adding, tracking, and displaying chores
   constructor(cardElement, app) {
     this.card = cardElement; // card element is the container for the task information of this user
     this.user = cardElement.dataset.user;

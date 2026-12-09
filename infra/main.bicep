@@ -205,7 +205,7 @@ resource containerApp 'Microsoft.App/containerApps@2024-03-01' = {
             action: 'Allow'
             name: 'AllowHomeNetwork'
             description: 'Allows access from home network'
-            ipAddressRange: '188.90.180.102'
+            ipAddressRange: '87.210.222.242'
           }
         ]
       }
