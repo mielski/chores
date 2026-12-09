@@ -215,6 +215,16 @@ The application uses a store and repository data persistence:
 }
 ```
 
+The single household-wide week start date is stored separately in
+`week_progress_state.json` for file storage and in one Cosmos DB document under
+a fixed global partition key. It is shared across all users. Resetting task
+state preserves this date; ending the week updates it.
+The authenticated `GET /api/week-start` endpoint reads it, and `PUT
+/api/week-start` accepts `{"startDate":"YYYY-MM-DD","localToday":"YYYY-MM-DD"}`.
+Send `startDate: null` to clear it. Future dates are rejected against the
+browser-supplied household-local `localToday`. The `/api/end-week` request also
+requires `localToday`, so the backend does not depend on the server timezone.
+
 Note that the task state does not contain settings any more. This is now a part of the allowance API. For backward compatibility, the getstate endpoint will add the settings dynamically from the allowance API.
 
  For example:

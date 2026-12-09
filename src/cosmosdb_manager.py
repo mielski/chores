@@ -12,6 +12,8 @@ import uuid
 
 logger = logging.getLogger(__name__)
 
+_WEEK_PROGRESS_PARTITION_KEY = "global"
+
 # Try to import Cosmos DB client, but don't fail if not available
 try:
     from azure.cosmos import CosmosClient, PartitionKey, exceptions
@@ -86,7 +88,7 @@ class CosmosStateStore:
         Args:
             cosmos_manager: Initialized CosmosDBManager instance
             config_store: Configuration store instance
-            user_id: Partition key for data isolation (default: "default")
+            user_id: State-store partition key (the app uses one shared household key).
         """
         self.cosmos = cosmos_manager
         self.user_id = user_id
@@ -140,6 +142,32 @@ class CosmosStateStore:
         self.save(state)
         logger.info("Task state reset to match configuration")
         return state
+
+    def get_week_start_date(self) -> Optional[str]:
+        """Return the household-wide date shared across state-store partitions."""
+        try:
+            item = self.container.read_item(
+                item="week-start-date",
+                partition_key=_WEEK_PROGRESS_PARTITION_KEY
+            )
+            return item.get("startDate")
+        except exceptions.CosmosResourceNotFoundError:
+            return None
+        except Exception as e:
+            logger.error(f"Error loading week progress from Cosmos DB: {e}")
+            raise
+
+    def set_week_start_date(self, start_date: Optional[str]) -> None:
+        """Persist the household-wide date independently from user state."""
+        try:
+            self.container.upsert_item({
+                "id": "week-start-date",
+                "userId": _WEEK_PROGRESS_PARTITION_KEY,
+                "startDate": start_date,
+            })
+        except Exception as e:
+            logger.error(f"Error saving week progress to Cosmos DB: {e}")
+            raise
 
 
 def create_cosmos_store(user_id: str = "default"):

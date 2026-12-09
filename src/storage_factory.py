@@ -28,6 +28,14 @@ class StateStoreProtocol(Protocol):
         """Reset state to default values. Returns the new state."""
         ...
 
+    def get_week_start_date(self) -> Optional[str]:
+        """Return the shared week start date, or None when it has not been set."""
+        ...
+
+    def set_week_start_date(self, start_date: Optional[str]) -> None:
+        """Persist the shared week start date, or clear it when None."""
+        ...
+
 
 @runtime_checkable
 class AllowanceRepositoryProtocol(Protocol):

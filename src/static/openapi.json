@@ -60,10 +60,76 @@
         }
       }
     },
+    "/api/week-start": {
+      "get": {
+        "summary": "Get the shared week start date",
+        "security": [{ "cookieAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Current start date, or null when unset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "startDate": { "type": "string", "format": "date", "nullable": true }
+                      },
+                      "required": ["startDate"]
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Set or clear the shared week start date",
+        "security": [{ "cookieAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "startDate": { "type": "string", "format": "date", "nullable": true },
+                  "localToday": { "type": "string", "format": "date" }
+                },
+                "required": ["startDate", "localToday"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Week start date saved" },
+          "400": { "description": "Invalid or future start date" }
+        }
+      }
+    },
     "/api/end-week": {
       "post": {
         "summary": "Process end of week tasks and allowances",
         "description": "Resets weekly tasks and updates allowance balances with weekly allowance amounts and bonuses.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "localToday": { "type": "string", "format": "date" }
+                },
+                "required": ["localToday"]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Week processed successfully",

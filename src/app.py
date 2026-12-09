@@ -4,6 +4,7 @@ Serves static files and provides REST API for state management
 """
 import os
 import logging
+from datetime import date
 
 from dotenv import load_dotenv
 from flask import Flask, request, jsonify, send_from_directory, render_template, redirect, url_for
@@ -149,6 +150,78 @@ def static_files(filename):
     """Serve static files (CSS, JS, etc.)"""
     return send_from_directory('static', filename)
 
+
+def _parse_iso_date(value: str, field_name: str) -> date:
+    """Parse a strict YYYY-MM-DD date supplied by the household's browser."""
+    if not isinstance(value, str):
+        raise ValueError(f"'{field_name}' must be a YYYY-MM-DD date")
+    try:
+        parsed_date = date.fromisoformat(value)
+    except ValueError as e:
+        raise ValueError(f"'{field_name}' must be a valid YYYY-MM-DD date") from e
+    if parsed_date.isoformat() != value:
+        raise ValueError(f"'{field_name}' must be a YYYY-MM-DD date")
+    return parsed_date
+
+
+@app.route('/api/week-start', methods=['GET', 'PUT'])
+@login_required
+def week_start_date():
+    """Read or update the shared week start date."""
+    if request.method == 'GET':
+        try:
+            start_date = state_store.get_week_start_date()
+            if start_date is not None:
+                _parse_iso_date(start_date, 'startDate')
+            return jsonify({
+                'success': True,
+                'data': {'startDate': start_date}
+            })
+        except Exception as e:
+            logger.error(f"Error getting week start date: {e}")
+            return jsonify({
+                'success': False,
+                'error': 'Failed to get week start date'
+            }), 500
+
+    # put request to update the week start date
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or 'startDate' not in payload:
+        return jsonify({
+            'success': False,
+            'error': "Expected 'startDate' and 'localToday'"
+        }), 400
+
+    try:
+        local_today = _parse_iso_date(payload.get('localToday'), 'localToday')
+        start_date = payload['startDate']
+        if start_date is not None:
+            parsed_start_date = _parse_iso_date(start_date, 'startDate')
+            if parsed_start_date > local_today:
+                return jsonify({
+                    'success': False,
+                    'error': "'startDate' cannot be in the future"
+                }), 400
+    except ValueError as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 400
+
+    try:
+        state_store.set_week_start_date(start_date)
+        return jsonify({
+            'success': True,
+            'data': {'startDate': start_date}
+        })
+    except Exception as e:
+        logger.error(f"Error saving week start date: {e}")
+        return jsonify({
+            'success': False,
+            'error': 'Failed to save week start date'
+        }), 500
+
+
 @app.route('/api/state', methods=['GET'])
 def get_state():
     """Get current application state, which combines task state and allowance settings"""
@@ -240,6 +313,15 @@ def end_week():
     - updates allowance balances with weekly allowance amounts + bonuses
     """
 
+    payload = request.get_json(silent=True) or {}
+    try:
+        local_today = _parse_iso_date(payload.get('localToday'), 'localToday')
+    except ValueError as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 400
+
     repo = app.config["ALLOWANCE_REPOSITORY"]
     if not repo:
         return jsonify({
@@ -277,6 +359,7 @@ def end_week():
     
     # reset task state when done
     state_store.reset()
+    state_store.set_week_start_date(local_today.isoformat())
     return jsonify({
         'success': True,
         'message': 'Week ended successfully. State reset and allowances updated.'

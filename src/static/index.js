@@ -1,6 +1,13 @@
 import { showSuccess, showError, showWarning, showInfo } from "./ui-toast.js";
 import { verifyPasscodeWithPrompt } from "./ui-security.js";
 
+function getLocalDateString(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 function getDisplayDate(date) {
   // Format a date into a string using the following logic:
   //
@@ -244,7 +251,9 @@ class App {
     
     // Call backend API to process end of week
     return fetch("/api/end-week", {
-      method: "POST"
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ localToday: getLocalDateString() })
     })
     .then((response) => response.json())
     .then(async (result) => {

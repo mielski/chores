@@ -53,6 +53,7 @@ Thumbs.db
 household_state.json
 task_config.json
 allowance_state.json
+week_progress_state.json
 
 
 # Logs
