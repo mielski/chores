@@ -6,23 +6,35 @@ Add a thin week-progress marker to each existing task progress bar. When the
 task bar reaches the marker, task completion is at least as far along as the
 week. Keep the existing task count, colors, and behavior unchanged.
 
+## Decisions
+
+- Store one shared start date persistently through a backend API.
+- A new installation may have no date. Show that the date needs to be set,
+  rather than guessing or displaying a misleading marker.
+- Provide a button and dialog to set the date manually. Changing it does not
+  change chores.
+- Task reset clears chores but preserves the date. Ending the week clears
+  chores, updates allowance as it does now, and sets the start date to today.
+- A week is seven calendar days, beginning at local midnight. Progress
+  remains at 100% after seven days until the date is changed or the week ends;
+  it does not automatically start another week.
+
 ## Small reviewable steps
 
-1. **Agree on the week boundary and configuration.** A configurable recurring
-   start weekday is simpler than updating a date every week. Decide where it
-   should be configured and how the indicator should behave if the existing
-   manual end-of-week reset happens on a different day.
-2. **Add the indicator.** Calculate elapsed progress in the current week from
-   the configured boundary and local time; position the marker on both user
-   cards. Keep the calculation separate from presentation so it can be reused.
-   Include a text alternative for the week progress rather than relying on
-   color or the marker alone.
-3. **Verify.** Check week rollover, different start weekdays, daylight-saving
-   transitions, mobile layout, and progress at the bar's edges. Confirm that
-   adding chores and manually ending a week still work as before.
+1. **Backend:** Persist the optional start date and expose an API to read and
+   update it. Support both existing storage backends. Preserve the date on
+   task reset and set it to the household's local today on end-of-week.
+2. **Frontend:** Add the date dialog and missing-date state. Calculate elapsed
+   week progress from local calendar days and position a marker on both task
+   bars. Include a text alternative and reuse the calculation for both cards.
+3. **Verify:** Cover missing and manually changed dates, both reset actions,
+   persistence across reloads, midnight and daylight-saving transitions,
+   seven-day and overdue boundaries, and mobile layout. Confirm that changing
+   the date leaves chores unchanged.
 
-The calculation should recompute for each new week rather than retaining a
-fixed start date. Decide whether an open page should update automatically
+The implementation must use the same household-local date for the browser and
+the backend, even if the server runs in another time zone. Before implementing,
+settle how to handle future dates and whether an open page updates automatically
 over time or only when its widgets refresh.
 
 ## Later
