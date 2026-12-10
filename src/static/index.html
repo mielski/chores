@@ -145,11 +145,18 @@
         <div class="row justify-content-center">
           <div class="col-lg-10">
               <!-- Pane-specific toolbar -->
-              <div class="task-toolbar d-flex justify-content-end mb-3">
-                <button class="btn btn-outline-warning  me-2" id="reset-tasks">
+              <div class="task-toolbar d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
+                <div class="small text-muted me-auto" aria-live="polite">
+                  <div id="week-start-status">Startdatum laden...</div>
+                  <div id="week-progress-status">Weekvoortgang laden...</div>
+                </div>
+                <button type="button" class="btn btn-outline-secondary" id="set-week-start">
+                  <i class="fas fa-calendar me-1" aria-hidden="true"></i>Startdatum instellen
+                </button>
+                <button class="btn btn-outline-warning" id="reset-tasks">
                   <i class="fas fa-trash me-1"></i>Reset
                 </button>
-                <button class="btn btn-outline-success me-2" id="end-week-tasks">
+                <button class="btn btn-outline-success" id="end-week-tasks">
                   <i class="fas fa-calendar-check me-1"></i>Einde Week
                 </button>
                 <button
@@ -187,7 +194,6 @@
                           ></div>
                           <span class="user-card__week-marker" aria-hidden="true" hidden></span>
                         </div>
-                        <p class="user-card__week-status small text-muted mb-1">Weekvoortgang laden...</p>
                         <p class="small text-muted mt-2 user-card__remaining">
                           nog 7 te gaan
                         </p>
@@ -235,7 +241,6 @@
                           ></div>
                           <span class="user-card__week-marker" aria-hidden="true" hidden></span>
                         </div>
-                        <p class="user-card__week-status small text-muted mb-1">Weekvoortgang laden...</p>
                         <p class="user-card__remaining small text-muted mt-2">
                           nog 7 te gaan
                         </p>
@@ -499,6 +504,32 @@
           ></button>
         </div>
         <div class="toast-body" id="toast-message">Default message</div>
+      </div>
+    </div>
+    <!-- Week start modal -->
+    <div
+      class="modal fade"
+      id="weekStartModal"
+      tabindex="-1"
+      aria-labelledby="weekStartModalLabel"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog">
+        <form class="modal-content" id="week-start-form" novalidate>
+          <div class="modal-header">
+            <h5 class="modal-title" id="weekStartModalLabel">Startdatum van de week</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Sluiten"></button>
+          </div>
+          <div class="modal-body">
+            <label for="week-start-input" class="form-label">Startdatum</label>
+            <input type="date" class="form-control" id="week-start-input" required />
+            <div class="form-text">De datum mag niet in de toekomst liggen. Taakjes en zakgeld blijven ongewijzigd.</div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuleren</button>
+            <button type="submit" class="btn btn-primary" id="save-week-start">Opslaan</button>
+          </div>
+        </form>
       </div>
     </div>
     <!-- Passcode Modal -->

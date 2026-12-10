@@ -29,7 +29,7 @@ week. Keep the existing task count, colors, and behavior unchanged.
    task reset and set it to the household's local today on end-of-week.
 2. **Frontend widget: (DONE)** Show a missing-date state or a week marker and
    text alternative on both task bars, using local calendar days.
-3. **Frontend controls:** Add the date dialog and update the end-week controls.
+3. **Frontend controls: (DONE)** Add the date dialog and update the end-week controls.
 4. **Verify:** Cover missing and manually changed dates, both reset actions,
    persistence across reloads, midnight and daylight-saving transitions,
    seven-day and overdue boundaries, and mobile layout. Confirm that changing

@@ -51,7 +51,6 @@ class ChoreManager {
       counter: cardElement.querySelector(".user-card__chore-count"),
       progress: cardElement.querySelector(".user-card__progress"),
       weekMarker: cardElement.querySelector(".user-card__week-marker"),
-      weekStatus: cardElement.querySelector(".user-card__week-status"),
       remaining: cardElement.querySelector(".user-card__remaining"),
       list: cardElement.querySelector(".chore-list"),
       nameInput: cardElement.querySelector(".user-card__new-chore-input"),
@@ -134,7 +133,7 @@ class ChoreManager {
     if (week.progress !== null) {
       this.elements.weekMarker.style.left = `clamp(2px, ${week.progress}%, calc(100% - 2px))`;
     }
-    this.elements.weekStatus.textContent = week.message;
+    this.app.updateWeekProgressStatus(week);
 
     // update the remaining tasks element
     let remainingContent;
@@ -223,6 +222,24 @@ class App {
       console.error("Error fetching week start:", error);
       showError("De startdatum van de week kon niet worden geladen.");
     }
+    this.updateWeekStartStatus();
+  }
+
+  updateWeekStartStatus() {
+    const status = document.getElementById("week-start-status");
+    if (this.weekStartDate === undefined) {
+      status.textContent = "Startdatum niet beschikbaar.";
+    } else if (this.weekStartDate === null) {
+      status.textContent = "Startdatum nog niet ingesteld.";
+    } else {
+      const [year, month, day] = this.weekStartDate.split("-");
+      status.textContent = `Startdatum: ${day}-${month}-${year}`;
+    }
+    this.updateWeekProgressStatus(this.getWeekProgress());
+  }
+
+  updateWeekProgressStatus(week) {
+    document.getElementById("week-progress-status").textContent = week.message;
   }
 
   getWeekProgress() {
@@ -258,7 +275,54 @@ class App {
     const buttonReset = document.getElementById("reset-tasks");
     const buttonEndWeekTasks = document.getElementById("end-week-tasks");
     const buttonEndWeekAllowance = document.getElementById("end-week-allowance");
+    const buttonSetWeekStart = document.getElementById("set-week-start");
+    const weekStartModalElement = document.getElementById("weekStartModal");
+    const weekStartInput = document.getElementById("week-start-input");
+    const weekStartForm = document.getElementById("week-start-form");
+    const saveWeekStart = document.getElementById("save-week-start");
     this.buttonUndo = document.getElementById("undo-tasks");
+
+    buttonSetWeekStart.addEventListener("click", () => {
+      weekStartInput.max = getLocalDateString();
+      weekStartInput.value = this.weekStartDate ?? "";
+      bootstrap.Modal.getOrCreateInstance(weekStartModalElement).show();
+    });
+
+    weekStartForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const localToday = getLocalDateString();
+      weekStartInput.max = localToday;
+      if (!weekStartForm.reportValidity()) return;
+
+      const startDate = weekStartInput.value;
+      saveWeekStart.disabled = true;
+      buttonSetWeekStart.disabled = true;
+      weekStartInput.disabled = true;
+      try {
+        const response = await fetch("/api/week-start", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ startDate, localToday }),
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success || !result.data ||
+            result.data.startDate !== startDate) {
+          throw new Error(result.error || "Ongeldig antwoord van de server");
+        }
+        this.weekStartDate = result.data.startDate;
+        this.updateWeekStartStatus();
+        this.updateWidgets();
+        bootstrap.Modal.getOrCreateInstance(weekStartModalElement).hide();
+        showSuccess("Startdatum van de week opgeslagen.");
+      } catch (error) {
+        console.error("Error saving week start:", error);
+        showError("De startdatum van de week kon niet worden opgeslagen.");
+      } finally {
+        saveWeekStart.disabled = false;
+        buttonSetWeekStart.disabled = false;
+        weekStartInput.disabled = false;
+      }
+    });
 
     buttonReset.addEventListener("click", async () => {
       console.log("clicked button reset");
@@ -305,6 +369,8 @@ class App {
       // Show success message and update state
       showSuccess("Week succesvol verwerkt!", "Weekverwerking");
       this.weekStartDate = localToday;
+      this.updateWeekStartStatus();
+      this.updateWidgets();
       this.state = await this.getStateFromBackend();
       this.previousStates = [this.state];
       this.updateWidgets();
