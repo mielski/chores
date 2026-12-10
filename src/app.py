@@ -433,7 +433,7 @@ def get_storage():
 
 if __name__ == '__main__':
     # Initialize state file on startup
-    state_store._init_file()
+    # state_store._init_file()
 
     STATE_FILE = os.getenv('STATE_FILE', 'household_state_v2.json')
     PORT = int(os.getenv('PORT', 8080))
