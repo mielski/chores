@@ -89,6 +89,38 @@ class FileStateStore(BaseJsonStore):
             }
         }
 
+    def __init__(self):
+        self.week_progress_store = FileWeekProgressStore()
+
+    def get_week_start_date(self) -> Optional[str]:
+        return self.week_progress_store.get_week_start_date()
+
+    def set_week_start_date(self, start_date: Optional[str]) -> None:
+        self.week_progress_store.set_week_start_date(start_date)
+
+
+class FileWeekProgressStore(BaseJsonStore):
+    """File-based storage for household-wide week progress metadata."""
+
+    _file_name = "week_progress_state.json"
+
+    def __init__(self):
+        self._lock = threading.RLock()
+
+    def get_default_content(self) -> dict:
+        return {"startDate": None}
+
+    def get_week_start_date(self) -> Optional[str]:
+        with self._lock:
+            return self.load().get("startDate")
+
+    def set_week_start_date(self, start_date: Optional[str]) -> None:
+        with self._lock:
+            data = self.load()
+            data["startDate"] = start_date
+            if not self.save(data):
+                raise OSError("Failed to save week progress state")
+
 
 
 class FileAllowanceStore(BaseJsonStore):

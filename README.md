@@ -6,7 +6,7 @@ A web application for tracking household tasks and allowances for multiple famil
 
 - ✅ Track tasks for multiple family members with configurable weekly goals
 - 🪙 Track savings and weekly allowance
-- 📊 Progress bars showing task completion
+- 📊 Progress bars showing task completion & progress with respect to week
 - 💾 Persistent state shared across all devices on the network
 - 📱 Mobile-friendly responsive design
 - 🔄 Real-time state synchronization
@@ -214,6 +214,25 @@ The application uses a store and repository data persistence:
    }
 }
 ```
+
+The single household-wide week start date is stored separately in
+`week_progress_state.json` for file storage and in one Cosmos DB document under
+a fixed global partition key. It is shared across all users. Resetting task
+state preserves this date; ending the week updates it.
+The authenticated `GET /api/week-start` endpoint reads it, and `PUT
+/api/week-start` accepts `{"startDate":"YYYY-MM-DD","localToday":"YYYY-MM-DD"}`.
+Send `startDate: null` to clear it. Future dates are rejected against the
+browser-supplied household-local `localToday`. The `/api/end-week` request also
+requires `localToday`, so the backend does not depend on the server timezone.
+The task cards show the elapsed seven-day week as a marker, with its percentage
+beside the controls. Use
+**Startdatum instellen** on the task tab to set or change the shared date without
+changing chores or allowance. The current date (or an unset status) appears
+beside the controls. Progress is recalculated when widgets refresh, and changes made on
+another device are loaded on page reload. Browsers are assumed to use the
+household's local timezone.
+To run the calendar calculation tests, serve the repository root with
+`python -m http.server` and open `http://localhost:8000/tests/test_week_progress_widget.html`.
 
 Note that the task state does not contain settings any more. This is now a part of the allowance API. For backward compatibility, the getstate endpoint will add the settings dynamically from the allowance API.
 
