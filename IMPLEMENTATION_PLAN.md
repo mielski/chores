@@ -18,24 +18,25 @@ week. Keep the existing task count, colors, and behavior unchanged.
 - A week is seven calendar days, beginning at local midnight. Progress
   remains at 100% after seven days until the date is changed or the week ends;
   it does not automatically start another week.
+- Reject future start dates. Use each browser's local date, assuming household
+  devices share a time zone. Recalculate when widgets refresh, not on a timer;
+  load changes from another device on page reload.
 
 ## Small reviewable steps
 
 1. **Backend: (DONE)** Persist the optional start date and expose an API to read and
    update it. Support both existing storage backends. Preserve the date on
    task reset and set it to the household's local today on end-of-week.
-2. **Frontend:** Add the date dialog and missing-date state. Calculate elapsed
-   week progress from local calendar days and position a marker on both task
-   bars. Include a text alternative and reuse the calculation for both cards.
-3. **Verify:** Cover missing and manually changed dates, both reset actions,
+2. **Frontend widget: (DONE)** Show a missing-date state or a week marker and
+   text alternative on both task bars, using local calendar days.
+3. **Frontend controls:** Add the date dialog and update the end-week controls.
+4. **Verify:** Cover missing and manually changed dates, both reset actions,
    persistence across reloads, midnight and daylight-saving transitions,
    seven-day and overdue boundaries, and mobile layout. Confirm that changing
    the date leaves chores unchanged.
 
 The implementation must use the same household-local date for the browser and
-the backend, even if the server runs in another time zone. Before implementing,
-settle how to handle future dates and whether an open page updates automatically
-over time or only when its widgets refresh.
+the backend, even if the server runs in another time zone.
 
 ### Additional improvements
 

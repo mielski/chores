@@ -1,12 +1,6 @@
 import { showSuccess, showError, showWarning, showInfo } from "./ui-toast.js";
 import { verifyPasscodeWithPrompt } from "./ui-security.js";
-
-function getLocalDateString(date = new Date()) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
+import { getLocalDateString, getWeekProgress } from "./week-progress.js";
 
 function getDisplayDate(date) {
   // Format a date into a string using the following logic:
@@ -56,6 +50,8 @@ class ChoreManager {
     this.elements = {
       counter: cardElement.querySelector(".user-card__chore-count"),
       progress: cardElement.querySelector(".user-card__progress"),
+      weekMarker: cardElement.querySelector(".user-card__week-marker"),
+      weekStatus: cardElement.querySelector(".user-card__week-status"),
       remaining: cardElement.querySelector(".user-card__remaining"),
       list: cardElement.querySelector(".chore-list"),
       nameInput: cardElement.querySelector(".user-card__new-chore-input"),
@@ -133,6 +129,13 @@ class ChoreManager {
     this.elements.progress.style.backgroundColor = `rgb(${red}, ${green}, ${blue})`;
     this.elements.progress.style.width = percentage + "%";
 
+    const week = this.app.getWeekProgress();
+    this.elements.weekMarker.hidden = week.progress === null;
+    if (week.progress !== null) {
+      this.elements.weekMarker.style.left = `clamp(2px, ${week.progress}%, calc(100% - 2px))`;
+    }
+    this.elements.weekStatus.textContent = week.message;
+
     // update the remaining tasks element
     let remainingContent;
     if (this.count < this.choresTarget)
@@ -180,6 +183,7 @@ class App {
   constructor() {
     this.previousStates = []; // stores the last 3 previous states for undo operations
     this.state = null; // current application state
+    this.weekStartDate = undefined;
     this.onStateChanged = null; // optional callback for state change listeners
     this.#setupChoreManagers();
     // this.#generateTaskTable();
@@ -190,7 +194,7 @@ class App {
   // --------------------------------------------------------------
 
   async init() {
-    // any async initialization can go here
+    await this.loadWeekStart();
     return this.getStateFromBackend()
       .then((state) => {
         if (state) {
@@ -203,6 +207,40 @@ class App {
         console.error("Error initializing app state:", error);
         showError("Failed to initialize application state");
       });
+  }
+
+  async loadWeekStart() {
+    try {
+      const response = await fetch("/api/week-start");
+      const result = await response.json();
+      if (!response.ok || !result.success || !result.data ||
+          !(result.data.startDate === null || typeof result.data.startDate === "string")) {
+        throw new Error(result.error || "Ongeldig antwoord van de server");
+      }
+      this.weekStartDate = result.data.startDate;
+    } catch (error) {
+      this.weekStartDate = undefined;
+      console.error("Error fetching week start:", error);
+      showError("De startdatum van de week kon niet worden geladen.");
+    }
+  }
+
+  getWeekProgress() {
+    if (this.weekStartDate === undefined) {
+      return { progress: null, message: "Weekvoortgang niet beschikbaar." };
+    }
+    try {
+      const progress = getWeekProgress(this.weekStartDate);
+      return {
+        progress,
+        message: progress === null
+          ? "Stel een startdatum in voor de week."
+          : `Weekvoortgang: ${Math.round(progress)}%`,
+      };
+    } catch (error) {
+      console.error("Error calculating week progress:", error);
+      return { progress: null, message: error.message };
+    }
   }
 
   // Constructor and initialization methods
@@ -250,10 +288,11 @@ class App {
     }
     
     // Call backend API to process end of week
+    const localToday = getLocalDateString();
     return fetch("/api/end-week", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ localToday: getLocalDateString() })
+      body: JSON.stringify({ localToday })
     })
     .then((response) => response.json())
     .then(async (result) => {
@@ -265,6 +304,7 @@ class App {
 
       // Show success message and update state
       showSuccess("Week succesvol verwerkt!", "Weekverwerking");
+      this.weekStartDate = localToday;
       this.state = await this.getStateFromBackend();
       this.previousStates = [this.state];
       this.updateWidgets();

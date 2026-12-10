@@ -22,6 +22,20 @@ body {
   position: relative;
 }
 
+.user-card__progress-track {
+  position: relative;
+}
+
+.user-card__week-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: #212529;
+  box-shadow: 0 0 0 1px white;
+  transform: translateX(-50%);
+}
+
 /* Reset control: flow normally on small screens, position absolute on md and larger */
 .main-buttons-control {
   display: flex;

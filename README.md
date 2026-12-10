@@ -224,6 +224,13 @@ The authenticated `GET /api/week-start` endpoint reads it, and `PUT
 Send `startDate: null` to clear it. Future dates are rejected against the
 browser-supplied household-local `localToday`. The `/api/end-week` request also
 requires `localToday`, so the backend does not depend on the server timezone.
+The task cards show the elapsed seven-day week as a marker and percentage. If
+no start date is set, they prompt for one; the date-setting control is still to
+be added. Progress is recalculated when widgets refresh, and changes made on
+another device are loaded on page reload. Browsers are assumed to use the
+household's local timezone.
+To run the calendar calculation tests, serve the repository root with
+`python -m http.server` and open `http://localhost:8000/tests/test_week_progress_widget.html`.
 
 Note that the task state does not contain settings any more. This is now a part of the allowance API. For backward compatibility, the getstate endpoint will add the settings dynamically from the allowance API.
 

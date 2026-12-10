@@ -4,5 +4,6 @@
       "*.css"
     ],
     "liveServer.settings.port": 5501,
-    "python.envFile": "${workspaceFolder}/.env"
+    "python.envFile": "${workspaceFolder}/.env",
+    "python.terminal.useEnvFile": true
   }
