@@ -6,7 +6,7 @@ A web application for tracking household tasks and allowances for multiple famil
 
 - ✅ Track tasks for multiple family members with configurable weekly goals
 - 🪙 Track savings and weekly allowance
-- 📊 Progress bars showing task completion
+- 📊 Progress bars showing task completion & progress with respect to week
 - 💾 Persistent state shared across all devices on the network
 - 📱 Mobile-friendly responsive design
 - 🔄 Real-time state synchronization
