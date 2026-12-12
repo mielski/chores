@@ -9,6 +9,7 @@ export function getLocalDateString(date = new Date()) {
 export function getWeekProgress(startDate, today = new Date()) {
   // Calculate the week progress as a percentage of 7 days elapsed since startDate.
   // caps the progress at 100%
+  // An end of day calculation is used to determine the number of full days elapsed.
   if (startDate === null) return null;
 
   const start = Date.parse(`${startDate}T00:00:00Z`);
@@ -16,9 +17,11 @@ export function getWeekProgress(startDate, today = new Date()) {
   if (!Number.isFinite(start) || new Date(start).toISOString().slice(0, 10) !== startDate) {
     throw new Error("Ongeldige startdatum voor de week");
   }
-  const elapsedDays = (current - start) / 86_400_000;
+  let elapsedDays = (current - start) / 86_400_000;
   if (elapsedDays < 0) {
     throw new Error("De startdatum van de week ligt in de toekomst");
   }
+
+  elapsedDays += 1;  // Include the current day as a full day in the calculation
   return Math.min(elapsedDays / 7, 1) * 100;
 }
