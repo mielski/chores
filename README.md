@@ -224,15 +224,16 @@ The authenticated `GET /api/week-start` endpoint reads it, and `PUT
 Send `startDate: null` to clear it. Future dates are rejected against the
 browser-supplied household-local `localToday`. The `/api/end-week` request also
 requires `localToday`, so the backend does not depend on the server timezone.
-The task cards show the elapsed seven-day week as a marker, with its percentage
-beside the controls. Use
+The task cards show start-of-day and end-of-day progress markers for the week,
+with both percentages beside the controls. The task progress bar is red when
+behind the start-of-day marker, yellow between the markers, and green when ahead
+of the end-of-day marker. Use
 **Startdatum instellen** on the task tab to set or change the shared date without
 changing chores or allowance. The current date (or an unset status) appears
 beside the controls. Progress is recalculated when widgets refresh, and changes made on
 another device are loaded on page reload. Browsers are assumed to use the
 household's local timezone.
-To run the calendar calculation tests, serve the repository root with
-`python -m http.server` and open `http://localhost:8000/tests/test_week_progress_widget.html`.
+Run the week-progress tests with `node --experimental-default-type=module --test tests/week-progress.test.js`.
 
 Note that the task state does not contain settings any more. This is now a part of the allowance API. For backward compatibility, the getstate endpoint will add the settings dynamically from the allowance API.
 
