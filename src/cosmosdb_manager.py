@@ -136,6 +136,10 @@ class CosmosStateStore:
             "Luca": {
                 "choreList": [
                 ]
+            },
+            "Papa": {
+                "choreList": [
+                ]
             }
         }
         
