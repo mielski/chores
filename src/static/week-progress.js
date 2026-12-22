@@ -6,10 +6,9 @@ export function getLocalDateString(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
-export function getWeekProgress(startDate, today = new Date()) {
-  // Calculate the week progress as a percentage of 7 days elapsed since startDate.
-  // caps the progress at 100%
-  // An end of day calculation is used to determine the number of full days elapsed.
+export function getWeekProgressRange(startDate, today = new Date()) {
+  // Calculate the week progress range as a percentage of 7 days elapsed since startDate.
+  // Returns an object with startOfDay and endOfDay, each capped at 100%.
   if (startDate === null) return null;
 
   const start = Date.parse(`${startDate}T00:00:00Z`);
@@ -21,7 +20,19 @@ export function getWeekProgress(startDate, today = new Date()) {
   if (elapsedDays < 0) {
     throw new Error("De startdatum van de week ligt in de toekomst");
   }
+  return {
+    startOfDay: Math.min(elapsedDays / 7, 1) * 100,
+    endOfDay: Math.min((elapsedDays + 1) / 7, 1) * 100,
+  };
+}
 
-  elapsedDays += 1;  // Include the current day as a full day in the calculation
-  return Math.min(elapsedDays / 7, 1) * 100;
+export function getWeekProgress(startDate, today = new Date()) {
+  return getWeekProgressRange(startDate, today)?.startOfDay ?? null;
+}
+
+export function getTaskProgressStatus(taskProgress, weekProgress) {
+  if (weekProgress === null) return null;
+  if (taskProgress < weekProgress.startOfDay) return "behind";
+  if (taskProgress <= weekProgress.endOfDay) return "within";
+  return "ahead";
 }
