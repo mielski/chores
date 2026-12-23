@@ -3,7 +3,7 @@ services:
     build:
       context: .
       args:
-        APP_VERSION: local-deployment
+        APP_VERSION: homeserver
     # No ports published: the app is only reachable on the proxy Docker
     # network, via the reverse proxy (the only hop ProxyFix trusts).
     # Local dev: the gitignored docker-compose.override.yml publishes 127.0.0.1:8080.

@@ -15,12 +15,16 @@ if ! docker info > /dev/null 2>&1; then
 fi
 echo "✅ Docker is running"
 
-# Check if docker-compose is available
-if ! command -v docker-compose &> /dev/null; then
+# Check if Docker Compose is available (v2 plugin or v1 standalone)
+if docker compose version &> /dev/null; then
+    COMPOSE="docker compose"
+elif command -v docker-compose &> /dev/null; then
+    COMPOSE="docker-compose"
+else
     echo "❌ Docker Compose is not available. Please install Docker Compose and try again."
     exit 1
 fi
-echo "✅ Docker Compose is available"
+echo "✅ Docker Compose is available ($COMPOSE)"
 
 # Check if .env file exists
 if [ ! -f .env ]; then
@@ -55,8 +59,8 @@ done
 # Clean up if requested
 if [ "$CLEAN" = true ]; then
     echo "🧹 Cleaning up existing resources..."
-    docker-compose down --volumes --remove-orphans || true
-    docker-compose rm -f || true
+    $COMPOSE down --volumes --remove-orphans || true
+    $COMPOSE rm -f || true
 fi
 
 # Ensure the externally-managed proxy network exists (no-op on the server,
@@ -65,22 +69,22 @@ docker network inspect proxy > /dev/null 2>&1 || docker network create proxy > /
 
 # Build and start the application
 echo "Building and starting the application..."
-docker-compose up --build -d
+$COMPOSE up --build -d
 
 # Wait for the application to start
 echo "⏳ Waiting for application to start..."
 sleep 5
 
 # Check if the application is running
-if docker-compose ps | grep -q "household-tracker.*Up"; then
+if $COMPOSE ps | grep -q "household-tracker.*Up"; then
     echo "✅ Application started successfully!"
     echo ""
     echo "🌐 Access your application at: http://localhost:8080 (on this host) or via your reverse proxy"
     echo "📊 Health check: http://localhost:8080/api/health"
     echo ""
-    echo "📝 To view logs: docker-compose logs -f"
-    echo "🛑 To stop: docker-compose down"
-    echo "🗑️  To clean up completely: docker-compose down --volumes"
+    echo "📝 To view logs: $COMPOSE logs -f"
+    echo "🛑 To stop: $COMPOSE down"
+    echo "🗑️  To clean up completely: $COMPOSE down --volumes"
     
     # Try to open browser (Linux/macOS)
     if command -v xdg-open &> /dev/null; then
@@ -90,7 +94,7 @@ if docker-compose ps | grep -q "household-tracker.*Up"; then
     fi
 else
     echo "❌ Failed to start the application"
-    echo "📝 Check logs with: docker-compose logs"
-    echo "📝 Check status with: docker-compose ps"
+    echo "📝 Check logs with: $COMPOSE logs"
+    echo "📝 Check status with: $COMPOSE ps"
     exit 1
 fi
