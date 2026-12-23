@@ -10,13 +10,15 @@ from dotenv import load_dotenv
 from flask import Flask, request, jsonify, send_from_directory, render_template, redirect, url_for
 from flask_bootstrap import Bootstrap5
 from flask_cors import CORS
-from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required
+from flask_login import LoginManager, UserMixin, login_user, logout_user
+from werkzeug.middleware.proxy_fix import ProxyFix
 from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, SubmitField
 from wtforms.validators import DataRequired
 
 from storage_factory import create_state_store, get_storage_info, create_allowance_repository
 from allowance_api import allowance_bp
+from auth import auth_required
 
 # Constants for environment variable keys
 APP_USERNAME = 'APP_USERNAME'
@@ -40,16 +42,25 @@ allowance_repository = create_allowance_repository(user_id="Milou")
 
 # Initialize app & secrets
 app = Flask(__name__)
+
+# Trust forwarded headers from the single reverse-proxy hop (nginx -> app).
+# The app must not be directly reachable by untrusted clients (see docker-compose.yml),
+# otherwise those clients could spoof the forwarded headers.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
 # Configuration
-
-
 app.config["SECRET_KEY"] = os.getenv('SECRET')
-try:
-    app.config[APP_USERNAME] = os.environ[APP_USERNAME]
-    app.config[APP_PASSWORD] = os.environ[APP_PASSWORD]
-except KeyError as e:
-    logger.error(f"No username and/or password environment variables found, terminating application")
-    exit(1)
+app.config["AUTH_DISABLED"] = os.getenv('AUTH_DISABLED', 'false').lower() == 'true'
+
+if app.config["AUTH_DISABLED"]:
+    logger.info("AUTH_DISABLED=true: login is bypassed, APP_USERNAME/APP_PASSWORD not required")
+else:
+    try:
+        app.config[APP_USERNAME] = os.environ[APP_USERNAME]
+        app.config[APP_PASSWORD] = os.environ[APP_PASSWORD]
+    except KeyError as e:
+        logger.error(f"No username and/or password environment variables found, terminating application")
+        exit(1)
 
 # Optional extra passcode for sensitive actions
 app.config[APP_ACTION_PASSCODE] = os.getenv(APP_ACTION_PASSCODE)
@@ -106,6 +117,9 @@ def login():
     credentials are checked against environment variables
     If login is successful, user is redirected to the main page
     """
+    if app.config["AUTH_DISABLED"]:
+        return redirect('/')
+
     form = LoginForm()
     if form.validate_on_submit():
         username = form.username.data
@@ -120,27 +134,29 @@ def login():
     return render_template('login.html', form=form, error=None)
 
 @app.route('/logout')
-@login_required
+@auth_required
 def logout():
     """Logout the current user and redirect to login"""
+    if app.config["AUTH_DISABLED"]:
+        return redirect('/')
     logout_user()
     return redirect(url_for('login'))
 
 @app.route('/')
-@login_required
+@auth_required
 def index():
     """Serve the main HTML file"""
     return send_from_directory('static', 'index.html')
 
 @app.route('/config')
-@login_required
+@auth_required
 def config_page():
     """Serve the configuration page"""
     return send_from_directory('static', 'configpage.html')
 
 
 @app.route('/docs')
-@login_required
+@auth_required
 def api_docs():
     """Serve Swagger UI for the Household API."""
     return render_template('swagger.html')
@@ -165,7 +181,7 @@ def _parse_iso_date(value: str, field_name: str) -> date:
 
 
 @app.route('/api/week-start', methods=['GET', 'PUT'])
-@login_required
+@auth_required
 def week_start_date():
     """Read or update the shared week start date."""
     if request.method == 'GET':
@@ -383,7 +399,7 @@ def get_version():
 
 
 @app.route('/api/verify-passcode', methods=['POST'])
-@login_required
+@auth_required
 def verify_passcode():
     """Verify a simple action passcode against an environment variable.
 
@@ -421,7 +437,7 @@ def verify_passcode():
         }), 500
 
 @app.route('/api/storage', methods=['GET'])
-@login_required  # Add authentication requirement
+@auth_required  # Add authentication requirement
 def get_storage():
     """Get storage backend information (authenticated users only)"""
 

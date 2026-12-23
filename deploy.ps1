@@ -1,11 +1,11 @@
-# Local deployment script for Household Tracker (PowerShell)
-# This script builds and runs the application locally using Docker Compose
+# Deployment script for Household Tracker (PowerShell)
+# This script builds and runs the application using Docker Compose
 
 param(
     [switch]$Clean = $false
 )
 
-Write-Host "🏠 Household Tracker - Local Deployment" -ForegroundColor Green
+Write-Host "🏠 Household Tracker - Deployment" -ForegroundColor Green
 Write-Host "======================================" -ForegroundColor Green
 
 # Check if Docker is running
@@ -32,7 +32,7 @@ if (-not (Test-Path ".env")) {
     if (Test-Path ".env.example") {
         Copy-Item ".env.example" ".env"
         Write-Host "📝 Please edit the .env file with your actual values before running again." -ForegroundColor Yellow
-        Write-Host "   Required variables: SECRET, USERNAME, PASSWORD" -ForegroundColor Yellow
+        Write-Host "   Required variables: SECRET, APP_USERNAME, APP_PASSWORD (unless AUTH_DISABLED=true)" -ForegroundColor Yellow
         exit 1
     } else {
         Write-Host "❌ .env.example file not found. Please create a .env file with required variables." -ForegroundColor Red
@@ -47,8 +47,13 @@ if ($Clean) {
     docker-compose rm -f
 }
 
+# Ensure the externally-managed proxy network exists (no-op on the server,
+# where the nginx setup creates it)
+docker network inspect proxy 2>$null | Out-Null
+if ($LASTEXITCODE -ne 0) { docker network create proxy | Out-Null }
+
 # Build and start the application
-Write-Host "� Building and starting the application..." -ForegroundColor Blue
+Write-Host "Building and starting the application..." -ForegroundColor Blue
 docker-compose up --build -d
 
 if ($LASTEXITCODE -ne 0) {
@@ -67,7 +72,7 @@ $running = docker-compose ps --services --filter "status=running" | Select-Strin
 if ($running) {
     Write-Host "✅ Application started successfully!" -ForegroundColor Green
     Write-Host ""
-    Write-Host "🌐 Access your application at: http://localhost:8080" -ForegroundColor Cyan
+    Write-Host "🌐 Access your application at: http://localhost:8080 (on this host) or via your reverse proxy" -ForegroundColor Cyan
     Write-Host "📊 Health check: http://localhost:8080/api/health" -ForegroundColor Cyan
     Write-Host ""
     Write-Host "📝 To view logs: docker-compose logs -f" -ForegroundColor Yellow

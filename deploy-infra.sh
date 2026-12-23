@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deploy infra (Bicep) to an Azure resource group. Use this to deploy or redeploy infra.
-# Usage: ./scripts/deploy-infra.sh -g <resource-group> [-i <imageName>] [-e <environmentName>] [--restart]
+# Usage: ./deploy-infra.sh -g <resource-group> [-i <imageName>] [-e <environmentName>] [--restart]
 # If you pass --restart (or set RESTART_CONTAINERAPP=1) and provide CONTAINER_APP_NAME, the script will update the Container App image to force a new revision.
 
 set -euo pipefail

@@ -1,11 +1,11 @@
 #!/bin/bash
 
-# Local deployment script for Household Tracker
-# This script builds and runs the application locally using Docker Compose
+# Deployment script for Household Tracker
+# This script builds and runs the application using Docker Compose
 
 set -e
 
-echo "🏠 Household Tracker - Local Deployment"
+echo "🏠 Household Tracker - Deployment"
 echo "======================================"
 
 # Check if Docker is running
@@ -28,7 +28,7 @@ if [ ! -f .env ]; then
     if [ -f .env.example ]; then
         cp .env.example .env
         echo "📝 Please edit the .env file with your actual values before running again."
-        echo "   Required variables: SECRET, USERNAME, PASSWORD"
+        echo "   Required variables: SECRET, APP_USERNAME, APP_PASSWORD (unless AUTH_DISABLED=true)"
         exit 1
     else
         echo "❌ .env.example file not found. Please create a .env file with required variables."
@@ -59,8 +59,12 @@ if [ "$CLEAN" = true ]; then
     docker-compose rm -f || true
 fi
 
+# Ensure the externally-managed proxy network exists (no-op on the server,
+# where the nginx setup creates it)
+docker network inspect proxy > /dev/null 2>&1 || docker network create proxy > /dev/null
+
 # Build and start the application
-echo "� Building and starting the application..."
+echo "Building and starting the application..."
 docker-compose up --build -d
 
 # Wait for the application to start
@@ -71,7 +75,7 @@ sleep 5
 if docker-compose ps | grep -q "household-tracker.*Up"; then
     echo "✅ Application started successfully!"
     echo ""
-    echo "🌐 Access your application at: http://localhost:8080"
+    echo "🌐 Access your application at: http://localhost:8080 (on this host) or via your reverse proxy"
     echo "📊 Health check: http://localhost:8080/api/health"
     echo ""
     echo "📝 To view logs: docker-compose logs -f"

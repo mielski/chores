@@ -10,7 +10,7 @@ A web application for tracking household tasks and allowances for multiple famil
 - 💾 Persistent state shared across all devices on the network
 - 📱 Mobile-friendly responsive design
 - 🔄 Real-time state synchronization
-- 🔒 Protected with simple user/password authentication
+- 🔒 Protected with simple user/password authentication (optional: set AUTH_DISABLED=true to bypass)
 
 ## Architecture
 
@@ -38,6 +38,7 @@ The application consists of:
      SECRET=your_secret_key
      APP_USERNAME=your_username
      APP_PASSWORD=your_password
+     AUTH_DISABLED=false
      ```
 2. **Run the Application**
 
@@ -72,40 +73,42 @@ The application consists of:
 
    ```
    
-### Option 2: Local Development with Docker
+### Option 2: Docker Compose (production setup for the homeserver)
 
 1. **Prerequisites**
 
    - Docker Desktop installed and running
    - Git for cloning the repository
+   - the `proxy` Docker network exists (created by your nginx setup, or once via `docker network create proxy`)
    - create a `.env` file in the root directory with the following content:
 
      ```plaintext
      SECRET=your_secret_key
      APP_USERNAME=your_username
      APP_PASSWORD=your_password
+     AUTH_DISABLED=false
      ```
 
    - Optionally, use the cosmos db emulator for local testing (see Development Environment Setup section)
 
-2. **Deploy Locally**
+2. **Deploy**
 
    ```bash
    # Using PowerShell (Windows)
-   .\deploy-local.ps1
+   .\deploy.ps1
 
    # Using Bash (Linux/Mac/WSL)
-   chmod +x deploy-local.sh
-   ./deploy-local.sh
+   chmod +x deploy.sh
+   ./deploy.sh
    ```
 
 3. **Access the Application**
-   - Open http://localhost:8080 in your browser
-   - Login with the credentials from your `.env` file
+   - From any device: go through your reverse proxy (e.g. nginx on the shared `proxy` Docker network) - the app publishes no port on the server
+   - Local dev only: open http://localhost:8080, which requires the gitignored `docker-compose.override.yml` (never copy it to the homeserver)
+   - Login with the credentials from your `.env` file (skipped when AUTH_DISABLED=true)
    - Click the ⚙️ (settings) button to configure tasks and users
-   - The app will be accessible from any device on your local network using your computer's IP address
 
-### Option 3: Deploy to Azure Container Apps
+### Option 3: Deploy to Azure Container Apps (legacy — being phased out in favor of the home Docker setup)
 
 In this option, the app will be deployed to Azure Container Apps and the image will be pushed to
 the public docker hub registry.
@@ -139,19 +142,10 @@ the public docker hub registry.
 
 ## Local Network Access
 
-To access the app from other devices on your local network:
+How other devices reach the app depends on how it is running:
 
-1. Find your computer's IP address:
-
-   ```bash
-   # Windows
-   ipconfig
-
-   # Linux/Mac
-   ip addr show  # or ifconfig
-   ```
-
-2. Open `http://YOUR_IP_ADDRESS:8080` on any device connected to the same network
+- **Docker Compose (production)**: no port is published; the app is only reachable on the `proxy` Docker network, so all access goes through your reverse proxy (e.g. nginx on that network), which forwards to `household-tracker:8080`. Local dev can publish `127.0.0.1:8080` via the gitignored `docker-compose.override.yml`.
+- **Direct Python (`python app.py`)**: the development server binds `0.0.0.0`, so `http://YOUR_IP_ADDRESS:8080` works from any device on the same network. Find your IP with `ipconfig` (Windows) or `ip addr show` (Linux/Mac).
 
 ## Development
 
@@ -160,30 +154,36 @@ To access the app from other devices on your local network:
 ```text
 household-tracker/
 ├── Dockerfile               # Container configuration
-├── azure.yaml               # Azure deployment configuration
+├── docker-compose.yml       # Production setup (homeserver, no published port)
+├── docker-compose.override.yml # Local dev only (gitignored): publishes 127.0.0.1:8080
 ├── src/
 │   ├── app.py               # Flask application code
+│   ├── auth.py              # Shared auth_required decorator
+│   ├── allowance_api.py     # Flask blueprint for allowance API
 │   ├── cosmosdb_manager.py  # manager for Cosmos DB storage
 │   ├── storage_factory.py   # Factory for storage backends (file or Cosmos DB)
 │   ├── jsonfile_manager.py  # manager for JSON file storage
-│   ├── aklowance_api.py     # Flask blueprint for allowance API
 │   ├── requirements.txt     # Python dependencies
 │   ├── static/
 │   │   ├── index.html       # Main HTML file
+│   │   ├── index.js         # Main frontend module
 │   │   ├── configpage.html  # Configuration interface
-│   │   ├── configpage.js    # Configuration interface
-│   │   ├── script.js        # Frontend JavaScript (dynamic)
-│   │   ├── config.js        # Configuration interface JavaScript
-│   │   └── style.css        # CSS styles (with dynamic colors)
+│   │   ├── configpage.js    # Configuration management JavaScript
+│   │   ├── week-progress.js # Week progress and date helpers
+│   │   ├── ui-security.js   # Passcode prompt for guarded actions
+│   │   ├── ui-toast.js      # Toast notification utilities
+│   │   ├── style.css        # CSS styles (with dynamic colors)
+│   │   └── openapi.json     # OpenAPI spec served to the /docs Swagger UI
 │   └── templates/
-│       └── login.html       # HTML template for login page
+│       ├── login.html       # HTML template for login page
+│       └── swagger.html     # Swagger UI page
 ├── .dockerignore            # Docker ignore file
 ├── infra/
-│   ├── main.bicep           # Azure infrastructure as code
-│   └── main.parameters.json # Azure infrastructure parameters
-├── deploy-local.*           # Local deployment scripts
-├── deploy-infra.sh          # Azure infrastructure deployment script
-└── build-and-push.sh        # Build and push image to Docker Hub and redeploy
+│   ├── main.bicep           # Azure infrastructure as code (legacy)
+│   └── main.parameters.json # Azure infrastructure parameters (legacy)
+├── deploy.sh / deploy.ps1   # Deployment scripts (Docker Compose)
+├── deploy-infra.sh          # Azure infrastructure deployment script (legacy)
+└── build-and-push.sh        # Build and push image to Docker Hub (legacy, Azure)
 ```
 
 ### API Endpoints
@@ -231,8 +231,6 @@ changing chores or allowance. The current date (or an unset status) appears
 beside the controls. Progress is recalculated when widgets refresh, and changes made on
 another device are loaded on page reload. Browsers are assumed to use the
 household's local timezone.
-To run the calendar calculation tests, serve the repository root with
-`python -m http.server` and open `http://localhost:8000/tests/test_week_progress_widget.html`.
 
 Note that the task state does not contain settings any more. This is now a part of the allowance API. For backward compatibility, the getstate endpoint will add the settings dynamically from the allowance API.
 
@@ -358,7 +356,7 @@ The allowance API stores user settings, account balance, and transaction history
    # Check available regions
    az account list-locations --output table
 
-   # Try a different region in azure.yaml
+   # Try a different region in infra/main.parameters.json (AZURE_LOCATION)
    ```
 
 3. **Deployment failures**
@@ -394,6 +392,7 @@ For developers wanting to contribute or modify the application:
    APP_USERNAME=admin
    APP_PASSWORD=password
    DEBUG=true
+   AUTH_DISABLED=false
    ```
 
 3. **Run Development Server**
@@ -424,7 +423,7 @@ We welcome contributions! Here's how to get started:
 5. **Test thoroughly**
    ```bash
    # Test locally with Docker
-   .\deploy-local.ps1
+   .\deploy.ps1
 
    # Test different configurations through the web interface
    # Test state persistence across restarts
@@ -442,14 +441,13 @@ We welcome contributions! Here's how to get started:
 ### Common Development Tasks
 
 **Adding a New Configuration Option:**
-1. Update `TaskConfigManager` default configuration in `statemanager.py`
-2. Add UI controls in `config.html` and `config.js`
-3. Update validation in the Flask API
-4. Test configuration persistence and state adaptation
+1. Update the settings validation schema in `src/allowance_api.py` and the defaults in `src/jsonfile_manager.py`
+2. Add UI controls in `src/static/configpage.html` and `src/static/configpage.js`
+3. Test configuration persistence and state adaptation
 
 **Adding a New API Endpoint:**
 1. Add route in `app.py`
-2. Add authentication if needed (`@login_required`)
+2. Add authentication if needed (`@auth_required`)
 3. Add error handling and logging
 4. Update API documentation in README
 
