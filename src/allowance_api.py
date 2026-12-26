@@ -31,7 +31,7 @@ import logging
 
 from cerberus import Validator
 from flask import Blueprint, jsonify, request, current_app
-from flask_login import login_required
+from auth import auth_required
 
 from storage_factory import AllowanceRepositoryProtocol
 
@@ -52,7 +52,7 @@ def _get_repo() -> AllowanceRepositoryProtocol:
 
 
 @allowance_bp.route("/<user_id>/account", methods=["GET"])
-@login_required
+@auth_required
 def get_allowance_account(user_id: str):
     """Get the current allowance account for a user.
 
@@ -86,7 +86,7 @@ def get_allowance_account(user_id: str):
 
 
 @allowance_bp.route("/<user_id>/transactions", methods=["GET"])
-@login_required
+@auth_required
 def get_allowance_transactions(user_id: str):
     """Get recent allowance transactions for a user.
 
@@ -129,7 +129,7 @@ def get_allowance_transactions(user_id: str):
 
 
 @allowance_bp.route("/<user_id>/transactions", methods=["POST"])
-@login_required
+@auth_required
 def create_allowance_transaction(user_id: str):
     """Create a new allowance transaction for a user.
 
@@ -192,7 +192,7 @@ def create_allowance_transaction(user_id: str):
     }), 200
 
 @allowance_bp.route("/<user_id>/transactions/last", methods=["DELETE"])
-@login_required
+@auth_required
 def delete_last_allowance_transaction(user_id: str):
     """
     delete_last_allowance_transaction for the user
@@ -231,7 +231,7 @@ def delete_last_allowance_transaction(user_id: str):
 
 
 @allowance_bp.route("/<user_id>/settings", methods=["PATCH", "PUT"])
-@login_required
+@auth_required
 def update_allowance_settings(user_id: str):
     """Update allowance settings for a user.
 

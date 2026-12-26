@@ -68,3 +68,6 @@ task_config.json
 .env
 .last_image_latest
 .last_image_tag
+
+# Local dev only - never copy to the homeserver
+docker-compose.override.yml

@@ -77,14 +77,10 @@ class FileStateStore(BaseJsonStore):
         return {
             "Milou": {
                 "choreList": [
-                    {"name": "Take out trash", "date": "2025-12-10"},
-                    {"name": "Wash dishes", "date": "2025-12-11"}
                 ]
             },
             "Luca": {
                 "choreList": [
-                    {"name": "Clean room", "date": "2025-12-10"},
-                    {"name": "Do homework", "date": "2025-12-11"}
                 ]
             }
         }
