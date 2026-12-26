@@ -1,6 +1,10 @@
 import { showSuccess, showError, showWarning, showInfo } from "./ui-toast.js";
 import { verifyPasscodeWithPrompt } from "./ui-security.js";
-import { getLocalDateString, getWeekProgress } from "./week-progress.js";
+import {
+  getLocalDateString,
+  getTaskProgressStatus,
+  getWeekProgressRange,
+} from "./week-progress.js";
 
 function getDisplayDate(date) {
   // Format a date into a string using the following logic:
@@ -50,7 +54,8 @@ class ChoreManager {
     this.elements = {
       counter: cardElement.querySelector(".user-card__chore-count"),
       progress: cardElement.querySelector(".user-card__progress"),
-      weekMarker: cardElement.querySelector(".user-card__week-marker"),
+      weekStartMarker: cardElement.querySelector(".user-card__week-marker--start"),
+      weekEndMarker: cardElement.querySelector(".user-card__week-marker--end"),
       remaining: cardElement.querySelector(".user-card__remaining"),
       list: cardElement.querySelector(".chore-list"),
       nameInput: cardElement.querySelector(".user-card__new-chore-input"),
@@ -117,21 +122,33 @@ class ChoreManager {
     this.elements.counter.textContent = `${this.count} / ${this.choresTarget} taakjes`;
 
     // update progress bar
-    const percentage = Math.round(
-      100 * Math.min(this.count / this.choresTarget, 1),
-      0
-    );
-    const red = Math.round(220 - percentage * 2.2); // 220 -> 0
-    const green = Math.round(percentage * 2.2); // 0 -> 220
-    const blue = 0;
-
-    this.elements.progress.style.backgroundColor = `rgb(${red}, ${green}, ${blue})`;
-    this.elements.progress.style.width = percentage + "%";
+    const completionProgress = 100 * Math.min(this.count / this.choresTarget, 1);
+    const percentage = Math.round(completionProgress);
 
     const week = this.app.getWeekProgress();
-    this.elements.weekMarker.hidden = week.progress === null;
-    if (week.progress !== null) {
-      this.elements.weekMarker.style.left = `clamp(2px, ${week.progress}%, calc(100% - 2px))`;
+    const status = getTaskProgressStatus(completionProgress, week.range);
+    const progressColors = {
+      behind: "#dc3545",
+      within: "#ffc107",
+      ahead: "#198754",
+    };
+    if (status) {
+      this.elements.progress.style.backgroundColor = progressColors[status];
+    } else {
+      const red = Math.round(220 - percentage * 2.2);
+      const green = Math.round(percentage * 2.2);
+      this.elements.progress.style.backgroundColor = `rgb(${red}, ${green}, 0)`;
+    }
+    this.elements.progress.style.width = percentage + "%";
+
+    for (const [marker, progress] of [
+      [this.elements.weekStartMarker, week.range?.startOfDay],
+      [this.elements.weekEndMarker, week.range?.endOfDay],
+    ]) {
+      marker.hidden = progress === undefined;
+      if (progress !== undefined) {
+        marker.style.left = `clamp(2px, ${progress}%, calc(100% - 2px))`;
+      }
     }
     this.app.updateWeekProgressStatus(week);
 
@@ -244,19 +261,19 @@ class App {
 
   getWeekProgress() {
     if (this.weekStartDate === undefined) {
-      return { progress: null, message: "Weekvoortgang niet beschikbaar." };
+      return { range: null, message: "Weekvoortgang niet beschikbaar." };
     }
     try {
-      const progress = getWeekProgress(this.weekStartDate);
+      const range = getWeekProgressRange(this.weekStartDate);
       return {
-        progress,
-        message: progress === null
+        range,
+        message: range === null
           ? "Stel een startdatum in voor de week."
-          : `Weekvoortgang: ${Math.round(progress)}%`,
+          : `Dagstart: ${Math.round(range.startOfDay)}% · einde dag: ${Math.round(range.endOfDay)}%`,
       };
     } catch (error) {
       console.error("Error calculating week progress:", error);
-      return { progress: null, message: error.message };
+      return { range: null, message: error.message };
     }
   }
 

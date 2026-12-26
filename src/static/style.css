@@ -31,9 +31,17 @@ body {
   top: 0;
   bottom: 0;
   width: 3px;
+  transform: translateX(-50%);
+}
+
+.user-card__week-marker--start {
   background: #212529;
   box-shadow: 0 0 0 1px white;
-  transform: translateX(-50%);
+}
+
+.user-card__week-marker--end {
+  background: white;
+  box-shadow: 0 0 0 1px #212529;
 }
 
 /* Reset control: flow normally on small screens, position absolute on md and larger */
