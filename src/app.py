@@ -53,6 +53,8 @@ app.config["SECRET_KEY"] = os.getenv('SECRET')
 app.config["AUTH_DISABLED"] = os.getenv('AUTH_DISABLED', 'false').lower() == 'true'
 
 if app.config["AUTH_DISABLED"]:
+    app.config[APP_USERNAME] = None
+    app.config[APP_PASSWORD] = None
     logger.info("AUTH_DISABLED=true: login is bypassed, APP_USERNAME/APP_PASSWORD not required")
 else:
     try:

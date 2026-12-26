@@ -17,14 +17,21 @@ try {
     exit 1
 }
 
-# Check if docker-compose is available
-try {
-    docker-compose --version | Out-Null
-    Write-Host "✅ Docker Compose is available" -ForegroundColor Green
-} catch {
+# Check if Docker Compose is available (v2 plugin or v1 standalone)
+docker compose version 2>$null | Out-Null
+if ($LASTEXITCODE -eq 0) {
+    $composeCommand = "docker"
+    $composeArgs = @("compose")
+    $composeDisplay = "docker compose"
+} elseif (Get-Command docker-compose -ErrorAction SilentlyContinue) {
+    $composeCommand = "docker-compose"
+    $composeArgs = @()
+    $composeDisplay = "docker-compose"
+} else {
     Write-Host "❌ Docker Compose is not available. Please install Docker Compose and try again." -ForegroundColor Red
     exit 1
 }
+Write-Host "✅ Docker Compose is available ($composeDisplay)" -ForegroundColor Green
 
 # Check if .env file exists
 if (-not (Test-Path ".env")) {
@@ -43,8 +50,8 @@ if (-not (Test-Path ".env")) {
 # Clean up if requested
 if ($Clean) {
     Write-Host "🧹 Cleaning up existing resources..." -ForegroundColor Yellow
-    docker-compose down --volumes --remove-orphans
-    docker-compose rm -f
+    & $composeCommand @composeArgs down --volumes --remove-orphans
+    & $composeCommand @composeArgs rm -f
 }
 
 # Ensure the externally-managed proxy network exists (no-op on the server,
@@ -54,11 +61,11 @@ if ($LASTEXITCODE -ne 0) { docker network create proxy | Out-Null }
 
 # Build and start the application
 Write-Host "Building and starting the application..." -ForegroundColor Blue
-docker-compose up --build -d
+& $composeCommand @composeArgs up --build -d
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "❌ Failed to start the application" -ForegroundColor Red
-    Write-Host "📝 Check logs with: docker-compose logs" -ForegroundColor Yellow
+    Write-Host "📝 Check logs with: $composeDisplay logs" -ForegroundColor Yellow
     exit 1
 }
 
@@ -67,27 +74,33 @@ Write-Host "⏳ Waiting for application to start..." -ForegroundColor Yellow
 Start-Sleep 5
 
 # Check if the application is running
-$running = docker-compose ps --services --filter "status=running" | Select-String "household-tracker"
+$running = & $composeCommand @composeArgs ps --services --filter "status=running" | Select-String "household-tracker"
 
 if ($running) {
     Write-Host "✅ Application started successfully!" -ForegroundColor Green
     Write-Host ""
-    Write-Host "🌐 Access your application at: http://localhost:8080 (on this host) or via your reverse proxy" -ForegroundColor Cyan
-    Write-Host "📊 Health check: http://localhost:8080/api/health" -ForegroundColor Cyan
-    Write-Host ""
-    Write-Host "📝 To view logs: docker-compose logs -f" -ForegroundColor Yellow
-    Write-Host "🛑 To stop: docker-compose down" -ForegroundColor Yellow
-    Write-Host "🗑️  To clean up completely: docker-compose down --volumes" -ForegroundColor Yellow
-    
-    # Try to open browser
-    try {
-        Start-Process "http://localhost:8080"
-    } catch {
-        Write-Host "ℹ️  Could not automatically open browser" -ForegroundColor Gray
+    $publishedPorts = & $composeCommand @composeArgs port household-tracker 8080 2>$null
+    $localPort = $publishedPorts | Where-Object { $_ -match '^(127\.0\.0\.1|0\.0\.0\.0|\[::1\]|\[::\]|::|::1):(\d+)$' } | Select-Object -First 1
+    if ($localPort -match ':(\d+)$') {
+        $localUrl = "http://localhost:$($Matches[1])"
+        Write-Host "🌐 Access your application at: $localUrl" -ForegroundColor Cyan
+        Write-Host "📊 Health check: $localUrl/api/health" -ForegroundColor Cyan
+        try {
+            Start-Process $localUrl
+        } catch {
+            Write-Host "ℹ️  Could not automatically open browser" -ForegroundColor Gray
+        }
+    } else {
+        Write-Host "🌐 Access your application via your reverse proxy" -ForegroundColor Cyan
+        Write-Host "📊 Check container health with: $composeDisplay ps" -ForegroundColor Cyan
     }
+    Write-Host ""
+    Write-Host "📝 To view logs: $composeDisplay logs -f" -ForegroundColor Yellow
+    Write-Host "🛑 To stop: $composeDisplay down" -ForegroundColor Yellow
+    Write-Host "🗑️  To clean up completely: $composeDisplay down --volumes" -ForegroundColor Yellow
 } else {
     Write-Host "❌ Failed to start the application" -ForegroundColor Red
-    Write-Host "📝 Check logs with: docker-compose logs" -ForegroundColor Yellow
-    Write-Host "📝 Check status with: docker-compose ps" -ForegroundColor Yellow
+    Write-Host "📝 Check logs with: $composeDisplay logs" -ForegroundColor Yellow
+    Write-Host "📝 Check status with: $composeDisplay ps" -ForegroundColor Yellow
     exit 1
 }

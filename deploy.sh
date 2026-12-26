@@ -79,19 +79,24 @@ sleep 5
 if $COMPOSE ps | grep -q "household-tracker.*Up"; then
     echo "✅ Application started successfully!"
     echo ""
-    echo "🌐 Access your application at: http://localhost:8080 (on this host) or via your reverse proxy"
-    echo "📊 Health check: http://localhost:8080/api/health"
+    if $COMPOSE port household-tracker 8080 2>/dev/null | grep -Eq '^(0\.0\.0\.0|127\.0\.0\.1|\[::\]|\[::1\]):8080$'; then
+        echo "🌐 Access your application at: http://localhost:8080 (on this host) or via your reverse proxy"
+        echo "📊 Health check: http://localhost:8080/api/health"
+
+        # Try to open browser (Linux/macOS)
+        if command -v xdg-open &> /dev/null; then
+            xdg-open http://localhost:8080 2>/dev/null || true
+        elif command -v open &> /dev/null; then
+            open http://localhost:8080 2>/dev/null || true
+        fi
+    else
+        echo "🌐 Access your application via your reverse proxy."
+        echo "📊 Container health: docker inspect --format='{{.State.Health.Status}}' \$($COMPOSE ps -q household-tracker)"
+    fi
     echo ""
     echo "📝 To view logs: $COMPOSE logs -f"
     echo "🛑 To stop: $COMPOSE down"
     echo "🗑️  To clean up completely: $COMPOSE down --volumes"
-    
-    # Try to open browser (Linux/macOS)
-    if command -v xdg-open &> /dev/null; then
-        xdg-open http://localhost:8080 2>/dev/null || true
-    elif command -v open &> /dev/null; then
-        open http://localhost:8080 2>/dev/null || true
-    fi
 else
     echo "❌ Failed to start the application"
     echo "📝 Check logs with: $COMPOSE logs"
