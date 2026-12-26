@@ -241,6 +241,7 @@ def week_start_date():
 
 
 @app.route('/api/state', methods=['GET'])
+@auth_required
 def get_state():
     """Get current application state, which combines task state and allowance settings"""
     try:
@@ -306,6 +307,7 @@ def update_state():
         }), 500
 
 @app.route('/api/reset', methods=['POST'])
+@auth_required
 def reset_state():
     """Reset application state to default based on current configuration"""
     try:
