@@ -79,19 +79,25 @@ $running = & $composeCommand @composeArgs ps --services --filter "status=running
 if ($running) {
     Write-Host "✅ Application started successfully!" -ForegroundColor Green
     Write-Host ""
-    Write-Host "🌐 Access your application at: http://localhost:8080 (on this host) or via your reverse proxy" -ForegroundColor Cyan
-    Write-Host "📊 Health check: http://localhost:8080/api/health" -ForegroundColor Cyan
+    $publishedPorts = & $composeCommand @composeArgs port household-tracker 8080 2>$null
+    $localPort = $publishedPorts | Where-Object { $_ -match '^(127\.0\.0\.1|0\.0\.0\.0|\[::1\]|\[::\]|::|::1):(\d+)$' } | Select-Object -First 1
+    if ($localPort -match ':(\d+)$') {
+        $localUrl = "http://localhost:$($Matches[1])"
+        Write-Host "🌐 Access your application at: $localUrl" -ForegroundColor Cyan
+        Write-Host "📊 Health check: $localUrl/api/health" -ForegroundColor Cyan
+        try {
+            Start-Process $localUrl
+        } catch {
+            Write-Host "ℹ️  Could not automatically open browser" -ForegroundColor Gray
+        }
+    } else {
+        Write-Host "🌐 Access your application via your reverse proxy" -ForegroundColor Cyan
+        Write-Host "📊 Check container health with: $composeDisplay ps" -ForegroundColor Cyan
+    }
     Write-Host ""
     Write-Host "📝 To view logs: $composeDisplay logs -f" -ForegroundColor Yellow
     Write-Host "🛑 To stop: $composeDisplay down" -ForegroundColor Yellow
     Write-Host "🗑️  To clean up completely: $composeDisplay down --volumes" -ForegroundColor Yellow
-    
-    # Try to open browser
-    try {
-        Start-Process "http://localhost:8080"
-    } catch {
-        Write-Host "ℹ️  Could not automatically open browser" -ForegroundColor Gray
-    }
 } else {
     Write-Host "❌ Failed to start the application" -ForegroundColor Red
     Write-Host "📝 Check logs with: $composeDisplay logs" -ForegroundColor Yellow
